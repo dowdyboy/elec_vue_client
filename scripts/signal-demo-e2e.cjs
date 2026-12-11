@@ -99,6 +99,9 @@ app.whenReady().then(async () => {
     await wait(2200)
     const win = BrowserWindow.getAllWindows()[0]
     if (!win) throw new Error('主窗口未创建')
+    // 诊断：页面可见性（无头 CI 上若被节流/遮挡判定，这里会是 'hidden'）
+    const vis0 = await win.webContents.executeJavaScript('document.visibilityState')
+    console.log(`[signal-demo] visibility=${vis0} winVisible=${win.isVisible()}`)
 
     /** 每个页面阶段内的 console error（level >= 3） */
     const consoleErrors = []
@@ -186,7 +189,11 @@ app.whenReady().then(async () => {
       }
       if (!(statA.ink > 10000)) throw new Error(`${page.route} 轴层几乎空白 ink=${statA.ink}`)
       if (hashA === hashB) {
-        throw new Error(`${page.route} 画面未随帧更新（两次截图一致，数据通路可能断了）`)
+        const vis = await js(`document.visibilityState`)
+        throw new Error(
+          `${page.route} 画面未随帧更新（轮询 ~6s 截图一致，visibility=${vis}，` +
+            `winVisible=${win.isVisible()}；数据通路或 rAF 可能断了）`
+        )
       }
       if (errs > 0) {
         throw new Error(
