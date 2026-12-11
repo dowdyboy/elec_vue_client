@@ -1,0 +1,5 @@
+# 统一换行符：仓库内与签出后均为 LF。
+# 背景：GitHub Actions 的 Windows runner 默认 core.autocrlf=true，会把签出的文件转成 CRLF，
+# 导致 prettier --check（默认 endOfLine=lf）全仓报格式错误（2026-11-22 CI 实测失败，
+# 本地 LF 工作区却通过）。text=auto 自动识别二进制文件，不做换行转换。
+* text=auto eol=lf

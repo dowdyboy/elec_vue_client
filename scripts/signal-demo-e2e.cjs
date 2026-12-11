@@ -142,8 +142,12 @@ app.whenReady().then(async () => {
       void window.api.signalAnalysis.subscribe()
       return true
     })()`)
-    await wait(1200)
-    const frames = await js(`window.__frameCount`)
+    // 轮询等帧（最多 ~20s）：CI 慢机上首帧到达时间波动大，固定短等待会误判
+    let frames = await js(`window.__frameCount`)
+    for (let i = 0; i < 40 && !(frames.source > 0 && frames.analysis > 0); i++) {
+      await wait(500)
+      frames = await js(`window.__frameCount`)
+    }
     if (!(frames.source > 0)) throw new Error(`源帧未到达渲染层: ${JSON.stringify(frames)}`)
     if (!(frames.analysis > 0)) throw new Error(`分析帧未到达渲染层: ${JSON.stringify(frames)}`)
     console.log(`[signal-demo] 帧计数 source=${frames.source} analysis=${frames.analysis}`)
@@ -162,9 +166,13 @@ app.whenReady().then(async () => {
       if (!rect) throw new Error(`${page.route} 找不到图表 canvas 矩形`)
       const shotA = await win.webContents.capturePage(clampRect(rect, win.getContentSize()))
       const hashA = hashBitmap(shotA.toBitmap())
-      await wait(1200)
-      const shotB = await win.webContents.capturePage(clampRect(rect, win.getContentSize()))
-      const hashB = hashBitmap(shotB.toBitmap())
+      // 轮询等画面变化（最多 ~6s）：慢机上两帧间隔可能超过单次固定等待
+      let hashB = hashA
+      for (let i = 0; i < 12 && hashB === hashA; i++) {
+        await wait(500)
+        const shotB = await win.webContents.capturePage(clampRect(rect, win.getContentSize()))
+        hashB = hashBitmap(shotB.toBitmap())
+      }
       const errs = consoleErrors.length - errBefore
 
       if (!info.cards.some((c) => c.includes(page.title))) {
@@ -226,9 +234,15 @@ app.whenReady().then(async () => {
       Promise.reject(new Error('e2e-renderer-rejection'))
       return 1
     })()`)
-    await wait(600)
-    let logs = await js(`window.api.error.getLogs()`)
-    const hits = logs.filter((r) => String(r.message).includes('e2e-renderer-rejection'))
+    // 轮询等日志落账（最多 ~8s）：CI 慢机上 IPC 上报可能晚于固定等待窗口
+    let logs = []
+    let hits = []
+    for (let i = 0; i < 16; i++) {
+      await wait(500)
+      logs = await js(`window.api.error.getLogs()`)
+      hits = logs.filter((r) => String(r.message).includes('e2e-renderer-rejection'))
+      if (hits.length >= 1) break
+    }
     if (hits.length !== 1) {
       throw new Error(`渲染层错误上报异常：期望 1 条日志，实际 ${hits.length} 条`)
     }

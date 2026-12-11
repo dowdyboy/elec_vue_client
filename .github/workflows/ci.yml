@@ -69,13 +69,12 @@ jobs:
 
   # ── 像素级视觉回归（Canvas2D / WebGL2 双基线，覆盖全部 10 个组件）──
   # 单独成 job：只依赖 playground 构建 + 两张基线图，失败信息比混在 e2e 里清楚。
-  # 目前 continue-on-error（先看 CI 上的稳定性）；确认稳定后删掉该行即为门禁。
+  # 2026-12-11 转为硬门禁：11-21 / 11-22 三次运行均通过，稳定性已确认。
   # 绘制层有意改动时：本地 `npm run test:visual:update` 重新生成基线并提交。
   visual:
     name: Pixel regression (Windows)
     runs-on: windows-latest
     timeout-minutes: 20
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
