@@ -94,6 +94,27 @@ const PAGE_INFO = `(() => {
   }
 })()`
 
+/**
+ * 页面就绪判定（供就绪轮询用）：标题/画布/轴层 ink + 各页专属特征。
+ * 与下方断言同一套条件——轮询到就绪后断言必然通过；始终不就绪则超时后
+ * 由原断言报出精确原因。
+ */
+function pageReady(info, statA, page) {
+  if (!info.cards.some((c) => c.includes(page.title))) return false
+  if (info.canvas < 2) return false
+  if (info.hasNaN || info.hasUndefined) return false
+  if (!statA || statA.err) return false
+  if (!(statA.cssW > 100 && statA.cssH > 100)) return false
+  if (!(statA.ink > 10000)) return false
+  if (page.route === '/signal/spectrogram') {
+    const m = /(\d+)\s*行\s*\/\s*(\d+)\s*bin/.exec(info.body)
+    if (!m || Number(m[1]) <= 0) return false
+  }
+  if (page.route === '/signal/constellation' && !/webgl2|canvas2d/.test(info.body)) return false
+  if (page.route === '/signal/spectrum' && /Ref\s*—/.test(info.body)) return false
+  return true
+}
+
 app.whenReady().then(async () => {
   try {
     await wait(2200)
@@ -165,8 +186,16 @@ app.whenReady().then(async () => {
       await js(`location.hash = ${JSON.stringify('#' + page.route)}`)
       await wait(1600)
 
-      const info = await js(PAGE_INFO)
-      const statA = await js(OVERLAY_STATS)
+      // 就绪轮询：CI 等慢机上「首帧处理 → 轴层绘制 → 页面元数据显示」可能超出固定
+      // 1.6s 窗口（2026-12-12 CI 日志实证：/signal/spectrum ink=0 即此问题，本地快
+      // 永远复现不了）。轮询到页面关键特征就绪或超时（~15s），再统一走下方断言。
+      let info = await js(PAGE_INFO)
+      let statA = await js(OVERLAY_STATS)
+      for (let i = 0; i < 30 && !pageReady(info, statA, page); i++) {
+        await wait(500)
+        info = await js(PAGE_INFO)
+        statA = await js(OVERLAY_STATS)
+      }
       // 活体检测：对图表区域截图两次，画面必须变化（GL/2D 都能覆盖到）
       const rect = await js(CHART_RECT)
       if (!rect) throw new Error(`${page.route} 找不到图表 canvas 矩形`)
