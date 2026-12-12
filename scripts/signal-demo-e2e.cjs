@@ -115,9 +115,12 @@ app.whenReady().then(async () => {
     // ── 启动信号源（工作台的"启动"按钮同时拉起本地分析消费者）──
     await js(`location.hash = '#/source'`)
     await wait(700)
+    // 用 noise 而非 pulse：活体检测要求"画面随帧变化"，而 pulse 每帧恰好是整数个周期
+    //（2048 点 @ 4096Hz = 50 个 0.01s 周期），在确定性渲染环境下连续帧像素可以完全
+    // 一致，检测对平稳信号不成立；noise 每帧都是新随机样本，图表只要重绘像素必变。
     await js(`window.api.source.setConfig({
-      waveform: 'pulse', outputMode: 'complex', freq: 512, sampleRate: 4096,
-      pointsPerFrame: 2048, pulsePeriod: 0.01, pulseDuty: 0.5
+      waveform: 'noise', outputMode: 'complex', freq: 512, sampleRate: 4096,
+      pointsPerFrame: 2048
     })`)
     await wait(200)
     await js(`location.hash = '#/'`)
@@ -170,6 +173,7 @@ app.whenReady().then(async () => {
       const shotA = await win.webContents.capturePage(clampRect(rect, win.getContentSize()))
       const hashA = hashBitmap(shotA.toBitmap())
       // 轮询等画面变化（最多 ~6s）：慢机上两帧间隔可能超过单次固定等待
+      const framesA = await js(`window.__frameCount`)
       let hashB = hashA
       for (let i = 0; i < 12 && hashB === hashA; i++) {
         await wait(500)
@@ -189,10 +193,17 @@ app.whenReady().then(async () => {
       }
       if (!(statA.ink > 10000)) throw new Error(`${page.route} 轴层几乎空白 ink=${statA.ink}`)
       if (hashA === hashB) {
-        const vis = await js(`document.visibilityState`)
+        // 失败诊断：帧计数增量区分"数据通路断了"与"图表没重绘（渲染环境问题）"，
+        // 角标数量区分"图表自认缺数据"与"渲染循环整体停摆"
+        const diag = await js(`(() => ({
+          vis: document.visibilityState,
+          staleBadges: document.querySelectorAll('.sig-stale-badge').length
+        }))()`)
+        const framesB = await js(`window.__frameCount`)
         throw new Error(
-          `${page.route} 画面未随帧更新（轮询 ~6s 截图一致，visibility=${vis}，` +
-            `winVisible=${win.isVisible()}；数据通路或 rAF 可能断了）`
+          `${page.route} 画面未随帧更新（轮询 ~6s 截图一致；visibility=${diag.vis}，` +
+            `winVisible=${win.isVisible()}，轮询期间分析帧 +${framesB.analysis - framesA.analysis}，` +
+            `中断角标=${diag.staleBadges}；帧数仍在涨→图表未重绘（渲染环境），不涨→数据通路断）`
         )
       }
       if (errs > 0) {
