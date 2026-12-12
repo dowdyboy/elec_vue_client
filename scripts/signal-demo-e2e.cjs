@@ -192,6 +192,27 @@ app.whenReady().then(async () => {
       await js(`location.hash = ${JSON.stringify('#' + page.route)}`)
       await wait(1600)
 
+      // 先滚图表进视口再采样：各图表组件有「离屏暂停」（IntersectionObserver 判定
+      // 不可见时停重绘，数据仍入缓冲）。CI 无头会话视口小（实测内容宽仅 705px），
+      // 控件换行可能把图表挤到折叠线以下 → IO 判不可见 → 轴层不画/重绘停摆
+      //（2026-12-12 CI 两轮实证：spectrum 一轮 ink=0、一轮帧 +1728 但像素不变；
+      // IO 与布局竞速导致两轮表现不同）。scrollIntoView 让 IO 报 intersecting。
+      await js(`document.querySelector('canvas')?.scrollIntoView({ block: 'center' })`)
+      await wait(600)
+      // 诊断：直接探 IO 是否报 intersecting（滚动后仍 false → 窗口级不可见，另案处理）
+      const ioProbe = await js(`new Promise((resolve) => {
+        const c = document.querySelector('canvas')
+        if (!c) return resolve('no-canvas')
+        const target = c.parentElement || c
+        const io = new IntersectionObserver((entries) => {
+          resolve('intersecting=' + String(entries[entries.length - 1] && entries[entries.length - 1].isIntersecting))
+          io.disconnect()
+        }, { threshold: 0 })
+        io.observe(target)
+        setTimeout(() => resolve('io-timeout'), 3000)
+      })`)
+      console.log(`[signal-demo] ${page.route} ioProbe=${ioProbe}`)
+
       // 就绪轮询：CI 等慢机上「首帧处理 → 轴层绘制 → 页面元数据显示」可能超出固定
       // 1.6s 窗口（2026-12-12 CI 日志实证：/signal/spectrum ink=0 即此问题，本地快
       // 永远复现不了）。轮询到页面关键特征就绪或超时（~15s），再统一走下方断言。
@@ -202,13 +223,9 @@ app.whenReady().then(async () => {
         info = await js(PAGE_INFO)
         statA = await js(OVERLAY_STATS)
       }
-      // 先把图表滚进视口再截图：各图表组件有「离屏暂停」（IntersectionObserver 判定
-      // 不可见时停重绘，数据仍入缓冲）。CI 无头会话视口小（实测内容宽仅 705px，控件
-      // 换行可能把图表挤到折叠线以下），图表整体不可见 → 重绘被暂停 → 截图恒定一致
-      //（2026-12-12 CI 实证：spectrum 页帧数 +1728 仍在涨但像素不变）。scrollIntoView
-      // 让 IO 重新报 intersecting、图表恢复重绘（等价于真实用户滚动到图表处）。
+      // 截图前再滚一次（轮询期间布局变化可能把图表又挤出视口）
       await js(`document.querySelector('canvas')?.scrollIntoView({ block: 'center' })`)
-      await wait(400)
+      await wait(300)
       // 活体检测：对图表区域截图两次，画面必须变化（GL/2D 都能覆盖到）
       const rect = await js(CHART_RECT)
       if (!rect) throw new Error(`${page.route} 找不到图表 canvas 矩形`)
