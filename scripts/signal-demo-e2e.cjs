@@ -123,6 +123,12 @@ app.whenReady().then(async () => {
     // 诊断：页面可见性（无头 CI 上若被节流/遮挡判定，这里会是 'hidden'）
     const vis0 = await win.webContents.executeJavaScript('document.visibilityState')
     console.log(`[signal-demo] visibility=${vis0} winVisible=${win.isVisible()}`)
+    // 诊断：WebGL2 可用性（CI 无 GPU 时若降级 canvas2d，活体检测行为可能不同）
+    const glProbe = await win.webContents.executeJavaScript(`(() => {
+      const g = document.createElement('canvas').getContext('webgl2')
+      return g ? String(g.getParameter(g.VERSION)) : 'NO-WEBGL2'
+    })()`)
+    console.log(`[signal-demo] webgl2=${glProbe}`)
 
     /** 每个页面阶段内的 console error（level >= 3） */
     const consoleErrors = []
@@ -196,6 +202,13 @@ app.whenReady().then(async () => {
         info = await js(PAGE_INFO)
         statA = await js(OVERLAY_STATS)
       }
+      // 先把图表滚进视口再截图：各图表组件有「离屏暂停」（IntersectionObserver 判定
+      // 不可见时停重绘，数据仍入缓冲）。CI 无头会话视口小（实测内容宽仅 705px，控件
+      // 换行可能把图表挤到折叠线以下），图表整体不可见 → 重绘被暂停 → 截图恒定一致
+      //（2026-12-12 CI 实证：spectrum 页帧数 +1728 仍在涨但像素不变）。scrollIntoView
+      // 让 IO 重新报 intersecting、图表恢复重绘（等价于真实用户滚动到图表处）。
+      await js(`document.querySelector('canvas')?.scrollIntoView({ block: 'center' })`)
+      await wait(400)
       // 活体检测：对图表区域截图两次，画面必须变化（GL/2D 都能覆盖到）
       const rect = await js(CHART_RECT)
       if (!rect) throw new Error(`${page.route} 找不到图表 canvas 矩形`)
@@ -224,15 +237,21 @@ app.whenReady().then(async () => {
       if (hashA === hashB) {
         // 失败诊断：帧计数增量区分"数据通路断了"与"图表没重绘（渲染环境问题）"，
         // 角标数量区分"图表自认缺数据"与"渲染循环整体停摆"
-        const diag = await js(`(() => ({
-          vis: document.visibilityState,
-          staleBadges: document.querySelectorAll('.sig-stale-badge').length
-        }))()`)
+        const diag = await js(`(() => {
+          const c = document.querySelector('canvas')
+          return {
+            vis: document.visibilityState,
+            staleBadges: document.querySelectorAll('.sig-stale-badge').length,
+            cvsBacking: c ? c.width + 'x' + c.height : 'none',
+            scrollY: Math.round(window.scrollY || document.documentElement.scrollTop || 0)
+          }
+        })()`)
         const framesB = await js(`window.__frameCount`)
         throw new Error(
           `${page.route} 画面未随帧更新（轮询 ~6s 截图一致；visibility=${diag.vis}，` +
             `winVisible=${win.isVisible()}，轮询期间分析帧 +${framesB.analysis - framesA.analysis}，` +
-            `中断角标=${diag.staleBadges}；帧数仍在涨→图表未重绘（渲染环境），不涨→数据通路断）`
+            `中断角标=${diag.staleBadges}，数据画布backing=${diag.cvsBacking}，scrollY=${diag.scrollY}；` +
+            `帧数仍在涨→图表未重绘（渲染环境），不涨→数据通路断）`
         )
       }
       if (errs > 0) {
