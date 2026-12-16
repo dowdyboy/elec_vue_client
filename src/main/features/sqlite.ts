@@ -4,7 +4,7 @@
  * 【复制】1. 复制本文件到新工程 src/main/features/sqlite.ts
  *         2. 在 index.ts 中调用 registerSqlite()
  *         3. 渲染进程调用 window.api.db.*
- * 【说明】Node 22.13+ 内置 node:sqlite（Electron 39 自带 Node 22.20 ✓），
+ * 【说明】Node 22.13+ 内置 node:sqlite（Electron 45 自带 Node 24.23 ✓），
  *         与 better-sqlite3 同底层 SQLite，同步 API 风格一致，无需编译。
  *         生产工程若需更成熟生态（插件/文档），可迁移 better-sqlite3
  *         （API 几乎一一对应），见 docs/25。

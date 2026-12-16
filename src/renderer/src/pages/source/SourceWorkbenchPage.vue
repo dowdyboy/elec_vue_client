@@ -598,10 +598,10 @@ async function toggleRecord(): Promise<void> {
       .catch(() => ({ ok: false, needsConfirm: false }))) as { needsConfirm?: boolean }
     return r
   }
-  let r = await start(false)
+  const r = await start(false)
   if (r.needsConfirm) {
     if (!(await confirmDiscardRecording('开始新录制'))) return
-    r = await start(true)
+    await start(true)
   }
   await refreshRecordStatus()
   if (recording.value) message.success(streamRecord.value ? '开始流式录制源帧' : '开始录制源帧')

@@ -26,7 +26,7 @@ describe('YAutoScaler', () => {
     const targetMax = new YAutoScaler().resolve(-0.5, 0.5).max
     let frames = 0
     let reached90 = false
-    let cur = { min: 0, max: 0 }
+    let cur: { min: number; max: number }
     for (let i = 1; i <= 120 && !reached90; i++) {
       cur = s.resolve(-0.5, 0.5)
       frames = i

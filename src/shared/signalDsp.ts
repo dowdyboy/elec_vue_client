@@ -343,8 +343,8 @@ export function createSignalGenerator(
 
       for (let k = 0; k < n; k++) {
         const t = sampleIndex + k
-        let zr = 0
-        let zi = 0
+        let zr: number
+        let zi: number
         if (isOfdm) {
           zr = ofdmQueueI[ofdmRead] ?? 0
           zi = ofdmQueueQ[ofdmRead] ?? 0

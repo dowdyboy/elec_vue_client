@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dowdyboy/elec_vue_client/actions/workflows/ci.yml/badge.svg)](https://github.com/dowdyboy/elec_vue_client/actions/workflows/ci.yml)
 
-基于 **Electron 39 + Vue 3 + TypeScript + Naive UI** 的教学与模板项目。
+基于 **Electron 45 + Vue 3 + TypeScript + Naive UI** 的教学与模板项目。
 
 - **教学**：运行后从左侧菜单进入各特性演示页，直观看到 Electron 各项能力
 - **模板**：主进程按特性模块化（`src/main/features/`），每个文件可独立复制到新工程，并附中文注释与复制指南
@@ -176,7 +176,7 @@ CI 配置在 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)：Windows 
 
 ## 技术栈
 
-Electron 39 · Vue 3.5 · TypeScript 5.9 · electron-vite 5 · Naive UI 2 · vue-router 5 · axios · socket.io-client
+Electron 45 · Vue 3.5 · TypeScript 5.9 · electron-vite 6 · Vite 8 · Naive UI 2 · vue-router 5 · axios · socket.io-client
 
 ## 许可证
 

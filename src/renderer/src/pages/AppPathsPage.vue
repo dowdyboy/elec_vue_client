@@ -111,8 +111,7 @@ async function trySetUserData(): Promise<void> {
       <n-text v-if="appInfo" style="font-size: 13px">
         应用名: {{ appInfo.appName }} · 版本: {{ appInfo.appVersion }}
         <br />
-        代码目录: <span class="mono">{{ appInfo.appPath }}</span
-        >（生产打包后为 resources/app.asar）
+        代码目录: <span class="mono">{{ appInfo.appPath }}</span>（生产打包后为 resources/app.asar）
       </n-text>
     </n-card>
 

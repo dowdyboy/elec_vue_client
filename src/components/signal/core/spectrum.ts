@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 频谱迹线累计与峰值搜索（零依赖，可拷贝）
  *
  * SpectrumTraceBuffer：按迹线模式合并逐帧频谱
@@ -835,7 +835,7 @@ export function decimateTrace(
     const bs = a + Math.floor(k * bucket)
     const be = Math.min(b, a + Math.max(bs - a + 1, Math.floor((k + 1) * bucket)))
     const cnt = be - bs
-    let v = data[bs]!
+    let v: number
     if (mode === 'posPeak') {
       let mx = -Infinity
       for (let j = bs; j < be; j++) if (data[j]! > mx) mx = data[j]!

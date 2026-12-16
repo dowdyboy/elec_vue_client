@@ -372,8 +372,7 @@ onUnmounted(() => disposers.forEach((d) => d()))
     <n-card size="small" title="系统语言与字体（主进程: systemInfo.ts）" style="margin-top: 12px">
       <div v-if="sysInfo" style="font-size: 13px">
         <div>
-          🌐 界面语言: <b>{{ sysInfo.locale }}</b
-          >（偏好: {{ sysInfo.languages.join('、') }}）
+          🌐 界面语言: <b>{{ sysInfo.locale }}</b>（偏好: {{ sysInfo.languages.join('、') }}）
         </div>
         <div>🖥️ 平台: {{ sysInfo.platform }} ({{ sysInfo.arch }})</div>
         <div v-if="sysInfo.fonts.length">

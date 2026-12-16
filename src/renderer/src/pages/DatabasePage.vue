@@ -174,7 +174,7 @@ onMounted(async () => {
   <FeatureLayout
     title="SQLite 数据库"
     api="node:sqlite（Node 内置，零依赖）"
-    intro="Electron 39 内置 Node 22.20，自带 node:sqlite 模块（DatabaseSync）——与生产标准库 better-sqlite3 同底层 SQLite，同步 API、无需编译。数据文件存放在 userData/app.db。本页演示完整 CRUD、SQL 执行器、事务原子性，以及最关键的：参数化查询防 SQL 注入。注意：node:sqlite 是实验性 API（启动的 ExperimentalWarning 属预期，含义见 docs/25）；第三方库对比见「第三方 SQLite」页。"
+    intro="Electron 45 内置 Node 24.23，自带 node:sqlite 模块（DatabaseSync）——与生产标准库 better-sqlite3 同底层 SQLite，同步 API、无需编译。数据文件存放在 userData/app.db。本页演示完整 CRUD、SQL 执行器、事务原子性，以及最关键的：参数化查询防 SQL 注入。注意：node:sqlite 是实验性 API（启动的 ExperimentalWarning 属预期，含义见 docs/25）；第三方库对比见「第三方 SQLite」页。"
   >
     <n-alert type="info" :show-icon="true" size="small" style="margin-bottom: 12px">
       想了解内置库与 better-sqlite3 的取舍？左菜单「第三方 SQLite」页提供同口径对比

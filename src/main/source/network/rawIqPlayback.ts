@@ -174,7 +174,7 @@ export class RawIqPlayback implements PlaybackSource {
     if (wireStart >= this.totalSamples) return null
     const wireCount = Math.min(this.wirePerFrame, this.totalSamples - wireStart)
     const bytes = wireCount * this.bps * this.channels
-    let bytesRead = 0
+    let bytesRead: number
     try {
       bytesRead = fs.readSync(this.fd, this.buffer, 0, bytes, wireStart * this.bps * this.channels)
     } catch {
