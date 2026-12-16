@@ -21,6 +21,8 @@ export default defineConfig({
   preload: {},
   renderer: {
     build: {
+      // Win7 分支：Electron 22 = Chromium 108，锁定构建目标（主分支用 Vite 默认）
+      target: 'chrome108',
       rollupOptions: {
         // 多页：应用主页面 + 闪屏页（splash.html 为纯静态页）
         input: {

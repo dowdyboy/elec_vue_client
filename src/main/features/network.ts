@@ -9,10 +9,14 @@
  *                 也方便统一加鉴权 header / 错误处理（生产工程常用）
  *         - WebSocket：socket.io-client 在渲染进程直连即可
  *                  （浏览器原生能力，无需主进程中转）
+ * 【Win7 分支说明】net.resolveHost 为 Electron 30+ API（39+ 返回 endpoints 结构），
+ *         本分支（Electron 22）改用 Node 内置 dns.lookup 实现 DNS 解析；
+ *         IPC 通道与返回结构（ok/addresses 字符串数组）与主分支完全一致。
  */
 
 import axios from 'axios'
-import { ipcMain, net } from 'electron'
+import { ipcMain } from 'electron'
+import { lookup as dnsLookup } from 'node:dns/promises'
 
 export function registerNetwork(): void {
   ipcMain.handle('network:httpGet', async (_event, url: string) => {
@@ -42,13 +46,10 @@ export function registerNetwork(): void {
   ipcMain.handle('network:resolveDns', async (_event, hostname: string) => {
     if (!hostname) return { ok: false, error: '域名不能为空' }
     try {
-      // ⚠️ Electron 30+ breaking change：net.resolveHost 返回结构从旧版
-      // { addresses: [{ address, family: number }] } 改为
-      // { endpoints: [{ address: string; family: 'ipv4' | 'ipv6' | 'unspec' }] }
-      // （本工程曾按旧结构转型，导致 result.addresses 为 undefined，
-      // 报 "Cannot read properties of undefined (reading 'map')"，见 docs/14）
-      const result = await net.resolveHost(hostname)
-      const list = result.endpoints.map((e) => `${e.address}（${e.family}）`)
+      // Electron 22 无 net.resolveHost → Node dns.lookup（all: true 取全部地址）
+      // family 数字转 ipv4/ipv6 字符串，与主分支 net.resolveHost 的展示格式一致
+      const addresses = await dnsLookup(hostname, { all: true })
+      const list = addresses.map((a) => `${a.address}（${a.family === 4 ? 'ipv4' : 'ipv6'}）`)
       return {
         ok: true,
         addresses: list.length > 0 ? list : ['（无解析结果，检查域名是否有效）']

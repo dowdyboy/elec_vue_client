@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * SQLite 数据库演示页
- * 演示：CRUD / SQL 执行器 / 事务 / SQL 注入对比（node:sqlite 内置模块）
+ * 演示：CRUD / SQL 执行器 / 事务 / SQL 注入对比（Win7 分支：better-sqlite3；主分支：node:sqlite）
  */
 import { h, onMounted, ref } from 'vue'
 import {
@@ -173,8 +173,8 @@ onMounted(async () => {
 <template>
   <FeatureLayout
     title="SQLite 数据库"
-    api="node:sqlite（Node 内置，零依赖）"
-    intro="Electron 45 内置 Node 24.23，自带 node:sqlite 模块（DatabaseSync）——与生产标准库 better-sqlite3 同底层 SQLite，同步 API、无需编译。数据文件存放在 userData/app.db。本页演示完整 CRUD、SQL 执行器、事务原子性，以及最关键的：参数化查询防 SQL 注入。注意：node:sqlite 是实验性 API（启动的 ExperimentalWarning 属预期，含义见 docs/25）；第三方库对比见「第三方 SQLite」页。"
+    api="better-sqlite3（Win7 分支：Node 16 无 node:sqlite）"
+    intro="【Win7 分支】Electron 22（Node 16.17）没有内置 node:sqlite（Node 22.13+ 才自带），本页以 better-sqlite3 实现——底层同为 SQLite，同步 API 的 prepare/run/get/all 与主分支 node:sqlite 风格完全一致；主分支（Electron 45 + Node 24.23）使用内置模块。数据文件存放在 userData/app.db。本页演示完整 CRUD、SQL 执行器、事务原子性，以及最关键的：参数化查询防 SQL 注入。引擎对比见「第三方 SQLite」页。"
   >
     <n-alert type="info" :show-icon="true" size="small" style="margin-bottom: 12px">
       想了解内置库与 better-sqlite3 的取舍？左菜单「第三方 SQLite」页提供同口径对比

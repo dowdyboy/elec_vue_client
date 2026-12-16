@@ -1,44 +1,48 @@
 /**
- * 【特性】SQLite 数据库（node:sqlite —— Node.js 内置模块，零依赖）
- * 【API】node:sqlite（DatabaseSync）
- * 【复制】1. 复制本文件到新工程 src/main/features/sqlite.ts
- *         2. 在 index.ts 中调用 registerSqlite()
- *         3. 渲染进程调用 window.api.db.*
- * 【说明】Node 22.13+ 内置 node:sqlite（Electron 45 自带 Node 24.23 ✓），
- *         与 better-sqlite3 同底层 SQLite，同步 API 风格一致，无需编译。
- *         生产工程若需更成熟生态（插件/文档），可迁移 better-sqlite3
- *         （API 几乎一一对应），见 docs/25。
- *         教学重点：
+ * 【特性】SQLite 数据库（better-sqlite3 引擎 —— Win7 分支实现）
+ * 【API】better-sqlite3（prepare/run/get/all，与主分支 node:sqlite 的 API 风格一致）
+ * 【复制】1. 安装依赖：npm i better-sqlite3（原生模块须针对目标 Electron ABI 重编译：
+ *            本工程 postinstall 的 electron-builder install-app-deps 已自动处理）
+ *         2. 复制本文件到新工程 src/main/features/sqlite.ts
+ *         3. 在 index.ts 中调用 registerSqlite()
+ *         4. 渲染进程调用 window.api.db.*
+ * 【Win7 分支说明】主分支用内置 node:sqlite（Node 22.13+ 自带，Electron 45 ✓）；
+ *         本分支为 Electron 22（Node 16.17），没有 node:sqlite 模块，
+ *         故以 better-sqlite3 9.x（V8 链接、针对 Electron 22 ABI 编译）实现。
+ *         两者底层同为 SQLite，prepare/run/get/all 一一对应，
+ *         教学重点（参数化查询/事务/注入对比）完全不变；
+ *         仅 db:benchmark 返回的 engine 标签不同。详见 docs/25 与 WIN7.md。
+ * 【教学重点】
  *         - 参数化查询（? 占位）防 SQL 注入 —— 见 db:search 的 safe/unsafe 对比
  *         - 事务（BEGIN/COMMIT/ROLLBACK）保证原子性 —— 见 db:transaction
  *         - 数据文件位于 userData/app.db（应用私有数据目录）
  */
 
-import { DatabaseSync } from 'node:sqlite'
+import Database from 'better-sqlite3'
 import { app, ipcMain } from 'electron'
 import { join } from 'path'
 
 /** 数据库实例（模块级单例） */
-let db: DatabaseSync | null = null
+let db: Database.Database | null = null
 
 /**
- * 启动兼容性自检：node:sqlite 是实验性 API（Node 22 稳定性 1.1），
- * 未来升级 Electron（捆绑新 Node 版本）时 API 可能变更。这里把"运行期摸不着
- * 头脑的 TypeError"变成可操作的失败指引（对照 docs/25 升级检查清单）。
+ * 启动兼容性自检：better-sqlite3 是原生模块，必须针对 Electron 22 的 ABI 重编译
+ * （主分支的 node:sqlite 则相反——Node 16 根本没有该内置模块）。这里把
+ * "运行期摸不着头脑的崩溃/TypeError"变成可操作的失败指引。
  */
 function assertSqliteApi(): void {
   const problems: string[] = []
-  if (typeof DatabaseSync !== 'function') problems.push('DatabaseSync 类不存在')
+  if (typeof Database !== 'function') problems.push('better-sqlite3 默认导出不是构造函数')
   for (const method of ['prepare', 'exec', 'close'] as const) {
-    if (typeof DatabaseSync.prototype[method] !== 'function') {
-      problems.push(`DatabaseSync.${method} 方法不存在`)
+    if (typeof (Database.prototype as unknown as Record<string, unknown>)[method] !== 'function') {
+      problems.push(`better-sqlite3 Database.${method} 方法不存在`)
     }
   }
   if (problems.length > 0) {
     throw new Error(
-      `node:sqlite API 与预期不符（${problems.join('；')}）。` +
-        '当前 Electron 捆绑的 Node 版本可能已变更实验性 sqlite API，' +
-        '请按 docs/25「升级检查清单」处理。'
+      `better-sqlite3 API 与预期不符（${problems.join('；')}）。` +
+        '原生模块可能未针对 Electron 22 ABI 编译，' +
+        '请执行 npm run postinstall（electron-builder install-app-deps）或手动 npx electron-rebuild。'
     )
   }
 }
@@ -48,7 +52,7 @@ export function registerSqlite(): void {
 
   // ── 初始化：打开数据库 + WAL 模式 + 建示例表 ──
   const dbPath = join(app.getPath('userData'), 'app.db')
-  db = new DatabaseSync(dbPath)
+  db = new Database(dbPath)
   db.exec('PRAGMA journal_mode = WAL') // WAL：读写并发性能好
   db.exec(`
     CREATE TABLE IF NOT EXISTS notes (
@@ -168,7 +172,7 @@ export function registerSqlite(): void {
     const result = db!.prepare('SELECT COUNT(*) AS c FROM bench').get() as { c: number }
     const t2 = process.hrtime.bigint()
     return {
-      engine: 'node:sqlite',
+      engine: 'better-sqlite3（Win7 分支：Node 16 无 node:sqlite）',
       rows: n,
       insertMs: Number(t1 - t0) / 1e6,
       queryMs: Number(t2 - t1) / 1e6,

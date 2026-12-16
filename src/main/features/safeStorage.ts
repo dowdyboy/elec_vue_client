@@ -1,6 +1,6 @@
 /**
  * 【特性】加密存储（safeStorage —— 用操作系统能力加密敏感数据）
- * 【API】safeStorage.encryptStringAsync / decryptStringAsync / isEncryptionAvailable
+ * 【API】safeStorage.encryptString / decryptString / isEncryptionAvailable
  * 【复制】1. 复制本文件到新工程 src/main/features/safeStorage.ts
  *         2. 在 index.ts 中调用 registerSafeStorage()
  *         3. 渲染进程调用 window.api.safeStorage.*
@@ -11,9 +11,6 @@
  *         对比：明文写 JSON、代码里硬编码密钥、自定义"异或加密"都是错误示范。
  *         教学要点：safeStorage 只负责"加密/解密"，持久化仍需自己写文件
  *         （本演示只做内存往返，落盘见 docs/33 的配合示例）。
- * 【Electron 45 注意】同步版 encryptString/decryptString 已弃用（未来版本移除），
- *         本文件已改用异步版 encryptStringAsync/decryptStringAsync；
- *         IPC 契约不变（invoke 本身就是异步的），渲染进程无需改动。
  */
 
 import { ipcMain, safeStorage } from 'electron'
@@ -26,7 +23,10 @@ export function registerSafeStorage(): void {
       platform: process.platform,
       backend:
         process.platform === 'linux'
-          ? safeStorage.getSelectedStorageBackend()
+          ? // getSelectedStorageBackend 为 Electron 27+ API；本分支（22）不可用 → 提示未检测
+            ((
+              safeStorage as unknown as { getSelectedStorageBackend?: () => string }
+            ).getSelectedStorageBackend?.() ?? '未检测（API 需 Electron 27+）')
           : process.platform === 'win32'
             ? 'DPAPI'
             : 'Keychain'
@@ -34,19 +34,19 @@ export function registerSafeStorage(): void {
   })
 
   // ── 加密：明文字符串 → Buffer（页面侧转 base64 展示）──
-  ipcMain.handle('safeStorage:encrypt', async (_e, plainText: string) => {
+  ipcMain.handle('safeStorage:encrypt', (_e, plainText: string) => {
     if (!safeStorage.isEncryptionAvailable()) {
       throw new Error('当前系统不支持 safeStorage（Linux 需要安装 keyring 服务）')
     }
-    const buffer = await safeStorage.encryptStringAsync(plainText)
+    const buffer = safeStorage.encryptString(plainText)
     return buffer.toString('base64')
   })
 
   // ── 解密：base64 密文 → 明文 ──
-  ipcMain.handle('safeStorage:decrypt', async (_e, base64Cipher: string) => {
+  ipcMain.handle('safeStorage:decrypt', (_e, base64Cipher: string) => {
     if (!safeStorage.isEncryptionAvailable()) {
       throw new Error('当前系统不支持 safeStorage（Linux 需要安装 keyring 服务）')
     }
-    return safeStorage.decryptStringAsync(Buffer.from(base64Cipher, 'base64'))
+    return safeStorage.decryptString(Buffer.from(base64Cipher, 'base64'))
   })
 }

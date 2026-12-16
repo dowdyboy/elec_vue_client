@@ -131,7 +131,7 @@ onMounted(async () => {
   <FeatureLayout
     title="第三方 SQLite（better-sqlite3）"
     api="better-sqlite3"
-    intro="内置 node:sqlite 是实验性 API，而 Electron 生态里最成熟的第三方方案是 better-sqlite3：API 长期稳定、功能丰富，代价是原生模块的编译链路（Electron ABI ≠ Node ABI）。本页与「SQLite 数据库」页同口径对比：CRUD、注入防护、事务包装、性能基准。两者 prepare/run/get/all 风格几乎一致，迁移成本很低。"
+    intro="【Win7 分支】Electron 22（Node 16）无 node:sqlite，本分支两个 SQLite 页均使用 better-sqlite3，下方「内置 vs 第三方」对比主要作为主分支教学参考。内置 node:sqlite 是实验性 API，而 Electron 生态里最成熟的第三方方案是 better-sqlite3：API 长期稳定、功能丰富，代价是原生模块的编译链路（Electron ABI ≠ Node ABI）。本页与「SQLite 数据库」页同口径对比：CRUD、注入防护、事务包装、性能基准。两者 prepare/run/get/all 风格几乎一致，迁移成本很低。"
   >
     <n-card size="small" title="① 两库对比概览" style="margin-bottom: 12px">
       <table class="cmp-table">

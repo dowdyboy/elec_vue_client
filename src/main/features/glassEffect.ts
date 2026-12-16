@@ -28,12 +28,11 @@ export function registerGlassEffect(getMainWindow: MainWindowGetter): void {
     }
 
     if (process.platform === 'win32') {
-      try {
-        // Windows 11：'auto' | 'none' | 'mica' | 'acrylic' | 'tabbed'
-        win.setBackgroundMaterial(enabled ? 'acrylic' : 'none')
-        return { ok: true, platform: 'Windows 11 (acrylic)' }
-      } catch {
-        return { ok: false, error: '当前 Windows 版本不支持 setBackgroundMaterial（需 Win11）' }
+      // setBackgroundMaterial 为 Electron 26+ API（Win11 mica/acrylic 材质）；
+      // 本分支为 Electron 22，API 不存在 → 直接返回不支持提示（主分支见 master）
+      return {
+        ok: false,
+        error: '当前 Electron 22 不支持窗口背景材质（需 Electron 26+ 与 Win11）'
       }
     }
 

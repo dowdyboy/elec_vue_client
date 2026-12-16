@@ -4,6 +4,9 @@
 
 基于 **Electron 45 + Vue 3 + TypeScript + Naive UI** 的教学与模板项目。
 
+> **分支说明**：`master` 面向最新 Electron（Windows 10/11）；`win7` 分支固定 Electron 22，
+> 面向 Win7 部署场景，功能保持一致（差异与限制见 [WIN7.md](./WIN7.md)）。
+
 - **教学**：运行后从左侧菜单进入各特性演示页，直观看到 Electron 各项能力
 - **模板**：主进程按特性模块化（`src/main/features/`），每个文件可独立复制到新工程，并附中文注释与复制指南
 

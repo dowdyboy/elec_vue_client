@@ -49,7 +49,11 @@ const featureTable = {
       doc: 'docs/23-网络会话（Cookie与请求拦截）.md'
     },
     { name: '自定义协议内容', api: 'protocol.handle', doc: 'docs/24-自定义协议内容.md' },
-    { name: 'SQLite 数据库', api: 'node:sqlite', doc: 'docs/25-数据库（SQLite）.md' },
+    {
+      name: 'SQLite 数据库',
+      api: 'better-sqlite3（Win7 分支）',
+      doc: 'docs/25-数据库（SQLite）.md'
+    },
     {
       name: '第三方 SQLite',
       api: 'better-sqlite3',

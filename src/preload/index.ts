@@ -9,7 +9,7 @@
  *         - 其余分组见各 features 文件头部的【复制】说明
  */
 
-import { contextBridge, ipcRenderer, webUtils, IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron'
 import type { ChildWindowMode } from '../main/features/windowManager'
 import type { NotificationOptions } from '../main/features/notification'
 import type { ThemeSource } from '../main/features/theme'
@@ -191,8 +191,9 @@ const api = {
       ipcRenderer.invoke('fs:writeFileBase64', filePath, base64),
     listDir: (dirPath: string) => ipcRenderer.invoke('fs:listDir', dirPath),
     joinPath: (base: string, name: string) => ipcRenderer.invoke('fs:joinPath', base, name),
-    /** 拖拽文件 → 真实系统路径（webUtils 在 preload 中可用） */
-    getPathForFile: (file: File) => webUtils.getPathForFile(file),
+    /** 拖拽文件 → 真实系统路径（Electron 22：webUtils 为 32+ API，用旧 File.path；
+     *  该属性 32+ 已移除，主分支对应实现见 master 的 webUtils.getPathForFile） */
+    getPathForFile: (file: File) => (file as unknown as { path?: string }).path ?? '',
     /** 目录监听（fs.watch）：开始/停止 + 变化事件 */
     watch: (dirPath: string) => ipcRenderer.invoke('fs:watch', dirPath),
     unwatch: (id: number) => ipcRenderer.invoke('fs:unwatch', id),

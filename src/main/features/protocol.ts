@@ -1,6 +1,6 @@
 /**
- * 【特性】自定义协议 + 深链接（Deep Link）+ 内嵌网页（WebContentsView）
- * 【API】app.setAsDefaultProtocolClient / app.on('open-url') / WebContentsView
+ * 【特性】自定义协议 + 深链接（Deep Link）+ 内嵌网页（BrowserView）
+ * 【API】app.setAsDefaultProtocolClient / app.on('open-url') / BrowserView
  * 【复制】1. 复制本文件到新工程 src/main/features/protocol.ts
  *         2. 在 index.ts 中调用 registerProtocol(getMainWindow)
  *         3. 打包后协议自动注册；dev 模式注册到 electron 可执行文件
@@ -8,13 +8,16 @@
  * 【说明】深链接：注册自定义协议（如 elec-demo://）后，系统里点击
  *         该协议的链接会唤起应用（类似 weixin://、magnet://）。
  *         典型场景：网页/邮件里"打开应用"按钮、浏览器唤起应用传参。
- *         WebContentsView 是在窗口内嵌第三方网页的标准组件（替代已废弃的 BrowserView）。
+ * 【Win7 分支说明】主分支用 WebContentsView（Electron 30+ 的标准内嵌组件）；
+ *         本分支（Electron 22）用 BrowserView（22 上尚未废弃，29+ 起弃用、
+ *         30+ 被 WebContentsView 取代）。两者"窗口内嵌第三方网页"能力等价，
+ *         本特性一次只使用一个视图，无语义差异。
  * 【安全】内嵌的是**不受信任的第三方页面**，因此它跑在独立内存分区 `untrusted-embed` 上
  *         （与 defaultSession 隔离 + 全拒权限 + sandbox + 无 preload），
  *         且 window.open 一律转交系统浏览器。详见 security.ts 与 docs/12。
  */
 
-import { app, ipcMain, session, shell, WebContentsView } from 'electron'
+import { app, BrowserView, ipcMain, session, shell } from 'electron'
 import { isAbsolute, join } from 'path'
 import { existsSync } from 'fs'
 import type { MainWindowGetter } from '../types'
@@ -130,7 +133,7 @@ export function registerProtocol(getMainWindow: MainWindowGetter): void {
   })
 
   // ── ④ WebContentsView：窗口内嵌第三方网页 ──
-  let embeddedView: WebContentsView | null = null
+  let embeddedView: BrowserView | null = null
   /** 顶部预留高度（px）：页面需在视图上方显示固定控件（如 PDF 返回条）时传入 */
   let viewTopInset = 0
   /** 主页面 ESC 兜底是否已挂载（只挂一次） */
@@ -139,7 +142,7 @@ export function registerProtocol(getMainWindow: MainWindowGetter): void {
   const resizeEmbedded = (): void => {
     const win = getMainWindow()
     if (!win || !embeddedView) return
-    // 铺满窗口内容区；topInset > 0 时预留顶部条（WebContentsView 是原生叠加层，
+    // 铺满窗口内容区；topInset > 0 时预留顶部条（BrowserView 是原生叠加层，
     // CSS z-index 盖不住它，可见 UI 只能放在视图边界之外）
     const { width, height } = win.getContentBounds()
     embeddedView.setBounds({ x: 0, y: viewTopInset, width, height: height - viewTopInset })
@@ -159,12 +162,12 @@ export function registerProtocol(getMainWindow: MainWindowGetter): void {
     viewTopInset = options?.topInset ?? 0
     // 关闭旧的内嵌视图（同时移除 resize 监听，避免监听器累积）
     if (embeddedView) {
-      win.contentView.removeChildView(embeddedView)
+      win.removeBrowserView(embeddedView)
       embeddedView.webContents.close()
       win.removeListener('resize', resizeEmbedded)
       embeddedView = null
     }
-    embeddedView = new WebContentsView({
+    embeddedView = new BrowserView({
       webPreferences: {
         // 第三方网页的隔离基线：独立内存会话 + 沙箱 + 无 preload（拿不到 window.api）
         // 注意：WebContentsView 的导航是 loadURL（编程式），不会触发 will-navigate，
@@ -185,13 +188,13 @@ export function registerProtocol(getMainWindow: MainWindowGetter): void {
       }
       return { action: 'deny' }
     })
-    // addChildView 添加到主窗口；新视图会覆盖主窗口内容
-    win.contentView.addChildView(embeddedView)
+    // setBrowserView 叠加到主窗口（BrowserView 语义：一个窗口同时一个视图）
+    win.setBrowserView(embeddedView)
     resizeEmbedded()
     win.on('resize', resizeEmbedded)
 
     // 兜底①：主页面 webContents 的 ESC 处理——无论焦点落在哪个 webContents 都能关
-    // （addChildView 不转移焦点；新视图渲染进程未就绪时 focus() 是空操作，焦点可能仍
+    // （setBrowserView 不转移焦点；新视图渲染进程未就绪时 focus() 是空操作，焦点可能仍
     // 在主页面上，因此主页面也要能响应 ESC）
     if (!mainEscFallbackAttached) {
       win.webContents.on('before-input-event', (event, input) => {
@@ -243,7 +246,7 @@ export function registerProtocol(getMainWindow: MainWindowGetter): void {
   const closeEmbedded = (): void => {
     const win = getMainWindow()
     if (embeddedView && win) {
-      win.contentView.removeChildView(embeddedView)
+      win.removeBrowserView(embeddedView)
       embeddedView.webContents.close()
       embeddedView = null
       win.removeListener('resize', resizeEmbedded)
