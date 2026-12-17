@@ -104,6 +104,9 @@ npm run lint       # 代码检查
 npm run build:win  # 打包 Windows 安装包
 ```
 
+> 注：npm ≥ 11.21 默认拦截依赖的安装脚本；package.json 的 `allowScripts` 已放行 `electron` 的 postinstall，其余包若被拦截且需要时按提示 `npm install-scripts approve <包名>`。
+> 若安装后 `node_modules/electron/dist` 仍缺失（Node 26 上 extract-zip 兼容问题，实测会出现）：配好镜像后重跑一次 `node node_modules/electron/install.js`，或手动把 `%LOCALAPPDATA%\electron\Cache` 下的缓存 zip 解压进 `node_modules/electron/dist` 并写入 `path.txt`（内容 `electron.exe`）。
+
 ## 项目结构
 
 ```

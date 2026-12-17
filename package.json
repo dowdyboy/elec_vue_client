@@ -90,5 +90,8 @@
     "vue": "^3.5.47",
     "vue-eslint-parser": "^10.5.1",
     "vue-tsc": "^3.4.1"
+  },
+  "allowScripts": {
+    "electron@45.7.0": true
   }
 }
