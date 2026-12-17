@@ -4,6 +4,7 @@
  * 【复制】1. 复制本文件到新工程 src/main/features/security.ts（同时复制 utils/validateSender.ts）
  *         2. 在 index.ts 中调用 registerSecurity()
  *         3. 无需渲染进程配合（可观察"被拒绝的权限请求"日志）
+ * 【依赖】复制时需一并带上：src/main/utils/validateSender.ts（敏感 IPC 通道的发送方校验）
  * 【说明】Electron 应用安全三件套：
  *         - 权限白名单：只有明确授权的浏览器权限才放行
  *         - 导航拦截：禁止页面被引导到外部网站（防钓鱼/防跳转）

@@ -5,6 +5,7 @@
  *         2. 复制 src/main/types.ts（MainWindowGetter 类型）
  *         3. 在 index.ts 中调用 registerWindowManager(getMainWindow)
  *         4. 渲染进程调用 window.api.window.*（对应 preload 中 window 分组）
+ * 【依赖】复制时需一并带上：src/main/types.ts（MainWindowGetter 类型）
  * 【说明】本模块只依赖 Electron 内置 API，不含任何 UI 组件依赖
  */
 

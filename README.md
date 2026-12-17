@@ -92,7 +92,7 @@ IQ 时域/频谱/时频/星座/功率-时间/信号质量/眼图/持续谱/Smith
 
 文档：[SRC-01 信号源](./docs/SRC-01-信号源工作台.md) · [SIG-00 总览](./docs/SIG-00-信号组件总览.md) · [SIG-01 IQ](./docs/SIG-01-IQ时域图.md) · [SIG-02 频谱](./docs/SIG-02-频谱图.md) · [SIG-03 时频](./docs/SIG-03-时频图.md) · [SIG-04 星座](./docs/SIG-04-星座图.md) · [SIG-05 功率-时间](./docs/SIG-05-功率时间.md) · [SIG-06 信号质量](./docs/SIG-06-信号质量面板.md) · [SIG-07 眼图](./docs/SIG-07-眼图.md) · [SIG-08 持续谱](./docs/SIG-08-持续谱.md) · [SIG-09 Smith](./docs/SIG-09-Smith圆图.md) · [SIG-10 APD/CCDF](./docs/SIG-10-APD-CCDF.md) · [集成指南](./src/components/signal/README.md) · [Playground](./playground/README.md)
 
-> 全仓 420 个单测里，信号组件库占 309 个（`core/` 纯逻辑 255 + 10 个组件的 DOM 契约 54），其余在 `shared/`(79) 与 `main/`(32)；10 个组件另有两套 Canvas2D/WebGL2 像素基线。
+> 全仓 420 个单测里，信号组件库占 309 个（`core/` 纯逻辑 248 + 10 个组件的 DOM 契约 61），其余在 `shared/`(79) 与 `main/`(32)；10 个组件另有两套 Canvas2D/WebGL2 像素基线。
 
 ## 快速开始
 
@@ -163,7 +163,7 @@ npm run test:dual-sim     # 应用内双通道合成源（无需 GNU Radio/硬�
 npm run test:gnuradio-perf # 10 MSPS 吞吐冒烟（Mock；真实 10 MSPS 见 SRC-02）
 npm run test:sections    # 真实应用逐页巡检 Electron 教学 + TypeScript 惯用法
 npm run test:smoke       # 组件 Playground + API + PNG 导出管线 + 截图
-npm run test:visual      # Canvas2D/WebGL2 像素回归（10 个组件；CI 的 visual job，暂为 continue-on-error）
+npm run test:visual      # Canvas2D/WebGL2 像素回归（10 个组件；CI 的 visual job，硬门禁；基线更新用 test:visual:update）
 npm run test:e2e         # 5 套 Electron E2E 串联
 npm run check:signal     # 组件库 dist-signal 发布产物校验
 ```
