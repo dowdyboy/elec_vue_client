@@ -1,0 +1,52 @@
+name: Release
+
+# 打 tag（v*）触发：在 Windows / macOS / Linux 三平台打包并发布到 GitHub Releases。
+# electron-builder.yml 的 publish.provider=github，发布后的应用即可通过
+# electron-updater 检查/下载/安装更新（自动更新闭环，见 docs/15-自动更新.md）。
+#
+# 发版步骤：
+#   1. 修改 package.json 的 version（语义化版本）
+#   2. 在 CHANGELOG.md 补充对应条目
+#   3. git tag vX.Y.Z && git push origin vX.Y.Z
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+# electron-builder 需要在仓库创建 Release 并上传产物
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: --win
+          - os: macos-latest
+            args: --mac
+          - os: ubuntu-latest
+            args: --linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # 不跳过安装脚本：postinstall 会调 electron-builder install-app-deps，
+      # 把 better-sqlite3 原生模块按当前平台 + Electron ABI 重建
+      - run: npm ci --no-audit --no-fund
+      - name: Build main/preload/renderer（typecheck + electron-vite build → out/）
+        run: npm run build
+      - name: Package & publish to GitHub Releases
+        run: npx electron-builder ${{ matrix.args }} --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

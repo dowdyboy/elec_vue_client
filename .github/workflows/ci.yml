@@ -24,6 +24,10 @@ jobs:
           cache: npm
       # 质量/构建不需要 Electron 二进制与原生模块 ABI，跳过 postinstall 加速并降低环境依赖
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      # 生产依赖安全门禁：只审计随应用分发的 dependencies（--omit=dev），high 及以上即失败。
+      # devDependencies 构建链的漏洞（brace-expansion / tar，经 eslint / electron-builder 引入）
+      # 不随应用分发、修复需破坏性降级，故不纳入硬门禁；升级策略见 .github/dependabot.yml。
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
