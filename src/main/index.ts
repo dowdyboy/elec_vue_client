@@ -98,9 +98,11 @@ function createWindow(): void {
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      // 教学说明：sandbox: false 是 electron-vite 模板默认值，
-      // 实际生产建议 true（见 docs/12-安全实践.md）
-      sandbox: false
+      // 安全默认（与主分支对齐）：开启渲染进程沙箱——渲染进程无 Node 能力，只能经
+      // preload 白名单 API 通信。本分支 preload 仅依赖 contextBridge / ipcRenderer
+      // （拖拽取路径用 Electron 22 的 File.path，不依赖沙箱外能力），故可直接开启。
+      // 生产安全清单见 docs/12-安全实践.md
+      sandbox: true
     }
   })
 
